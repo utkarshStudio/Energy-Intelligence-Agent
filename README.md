@@ -1,184 +1,623 @@
-# AI-Powered Energy Intelligence Agent (GraftCode + Gemini + MCP)
+# Energy Intelligence Agent
+### An MCP-Enabled AI Platform for Intelligent Energy Analysis and Optimization
 
-**Track 1: AI Agents & MCP — Problem Statement PS11**
-
-An AI-powered Energy Intelligence platform built with **JavaScript**, **Node.js**, **Google Gemini (`@google/genai`)**, **GraftCode Gateway (`gg`)**, and the **Model Context Protocol (MCP)**. All energy calculations live in a single stateless Node.js module (`EnergyPriceCalculator` in `index.js`) and are exposed automatically as native MCP tools by GraftCode Gateway—with **zero custom REST controllers for business methods, zero duplicate calculation logic, and zero manual MCP tool wrappers**.
+**Track:** AI Agents & MCP  
+**Problem Statement:** PS11  
+**Technology:** JavaScript · Node.js · Google Gemini · GraftCode Gateway · Model Context Protocol
 
 ---
 
-## Architecture
+## 1. Abstract
 
-```text
-+-------------------------------------------------------------------+
-|  Browser Dashboard (public/index.html, styles.css, app.js)        |
-|  - Cost, Consumption, Providers & Savings Cards (via MCP calls)   |
-|  - Natural-Language AI Chat + Live MCP Tool Execution Inspector   |
-+---------------------------------+---------------------------------+
-                                  | HTTP (localhost:3000)
-                                  v
-+-------------------------------------------------------------------+
-|  Thin Agent UI Bridge (src/web/server.js)                         |
-|  - GET  /api/agent/status -> live MCP tools/list & health         |
-|  - POST /api/agent/ask    -> EnergyIntelligenceAgent.ask(query)   |
-|  - POST /api/agent/tool   -> GraftMcpClient.callTool(name, args)  |
-+---------------------------------+---------------------------------+
-                                  |
-                                  v
-+-------------------------------------------------------------------+
-|  EnergyIntelligenceAgent (src/agent/energyAgent.js)               |
-|  1. Connects via GraftMcpClient & discovers tools (tools/list)    |
-|  2. Converts MCP schemas -> Gemini functionDeclarations           |
-|  3. Gemini (@google/genai) chooses & invokes tools autonomously   |
-|     (or falls back to local NL planner when API key is unset)     |
-|  4. Sends role: "user" functionResponse parts back to Gemini      |
-+---------------------------------+---------------------------------+
-                                  | MCP Streamable HTTP (POST /mcp)
-                                  | Configured via mcp.json / .env
-                                  v
-+-------------------------------------------------------------------+
-|  GraftCode Gateway (scripts/start-gateway.js -> gg.exe)           |
-|  - Analyzes JS module (UGM) & serves Vision /libraries /npm /ws   |
-|  - Automatically exposes all 7 static methods at /mcp             |
-+---------------------------------+---------------------------------+
-                                  | Direct Node.js Runtime Invocation
-                                  v
-+-------------------------------------------------------------------+
-|  EnergyPriceCalculator (index.js + internal/energyData.js)        |
-|  - 7 stateless public static methods + validation                 |
-|  - Documented 2026 baseline sample tariffs & provider plans       |
-+-------------------------------------------------------------------+
+Energy Intelligence Agent is an AI-powered energy analysis platform that integrates JavaScript-based energy services with autonomous AI capabilities through the Model Context Protocol (MCP).
+
+The system employs GraftCode Gateway to automatically expose business methods as MCP tools, enabling dynamic discovery and execution without requiring manually maintained MCP wrappers. Google Gemini serves as the reasoning engine, interpreting natural-language requests, selecting relevant tools, and coordinating their execution.
+
+The platform provides energy cost estimation, regional tariff analysis, consumption anomaly detection, electricity provider comparison, and financial and environmental savings estimation through an integrated analytics dashboard and command-line interface.
+
+Its central architectural contribution is the integration of stateless JavaScript business logic, automatic MCP exposure, and dynamic AI function calling within a unified application.
+
+---
+
+## 2. Problem Statement
+
+Energy consumption analysis frequently involves fragmented data sources, complex tariff structures, and manual calculations. Understanding electricity costs, identifying inefficient consumption patterns, comparing providers, and estimating potential savings can require multiple independent tools and technical expertise.
+
+Traditional AI integrations also introduce additional development overhead through manually maintained API controllers, duplicated business logic, and custom tool-registration layers.
+
+There is a need for an integrated system that simplifies energy analysis while enabling AI agents to interact directly with existing business services through a standardized protocol.
+
+## 3. Proposed Solution
+
+Energy Intelligence Agent addresses these challenges through a modular architecture consisting of:
+
+- A stateless JavaScript energy calculation service.
+- GraftCode Gateway for automatic JavaScript-to-MCP exposure.
+- A dynamically connected MCP client for tool discovery and execution.
+- Google Gemini for natural-language reasoning and function calling.
+- An interactive dashboard for energy analytics and AI-assisted operations.
+
+The business logic is implemented once and exposed through GraftCode Gateway. The AI agent discovers available tools at runtime and invokes them according to the user's request.
+
+This approach reduces integration overhead while maintaining separation between business logic, AI orchestration, and presentation.
+
+---
+
+## 4. Objectives
+
+1. Develop a reusable energy calculation service using JavaScript.
+2. Expose business methods automatically through GraftCode Gateway.
+3. Implement dynamic MCP tool discovery and execution.
+4. Integrate Google Gemini for autonomous tool selection and function calling.
+5. Provide analytical capabilities for energy consumption and cost optimization.
+6. Develop an interactive dashboard for monitoring and decision support.
+7. Maintain modularity, input validation, and secure credential handling.
+
+## 5. Key Technical Contributions
+
+| Contribution | Implementation |
+|---|---|
+| Automatic MCP Exposure | GraftCode Gateway introspects JavaScript business methods and exposes them as MCP tools. |
+| Dynamic Tool Discovery | The agent retrieves tool definitions through MCP `tools/list` rather than maintaining hardcoded schemas. |
+| AI Function Calling | Gemini dynamically selects and invokes relevant energy tools. |
+| Parallel Execution | Multiple tool calls within a Gemini response can execute concurrently. |
+| Multi-Step Reasoning | Tool results are returned to Gemini for subsequent reasoning and execution. |
+| Provider Fallback | Supports Gemini, optional OpenAI integration, and a local natural-language planner. |
+| Unified Analytics | Energy calculations and AI-assisted insights are accessible through a single dashboard. |
+
+---
+
+## 6. System Architecture
+
+The system follows a layered architecture that separates the presentation layer, application services, AI orchestration, MCP communication, and energy domain logic.
+
+### Architecture Diagram
+
+```mermaid
+flowchart TB
+    USER["User"]
+
+    subgraph FRONTEND["Presentation Layer"]
+        DASH["ENERGY ARC Dashboard"]
+        COPILOT["AI Copilot"]
+        INSPECTOR["MCP Inspector"]
+    end
+
+    subgraph APPLICATION["Application Layer"]
+        SERVER["Node.js Web Server"]
+        AGENT["Energy Intelligence Agent"]
+        CLIENT["GraftMcpClient"]
+    end
+
+    subgraph AI["AI Reasoning Layer"]
+        GEMINI["Google Gemini"]
+        OPENAI["Optional OpenAI"]
+        LOCAL["Local Planner"]
+    end
+
+    subgraph MCP["MCP Integration Layer"]
+        GATEWAY["GraftCode Gateway"]
+        TOOLS["Seven MCP Tools"]
+    end
+
+    subgraph DOMAIN["Domain Layer"]
+        CALCULATOR["EnergyPriceCalculator"]
+        DATA["Energy Data and Validation"]
+    end
+
+    USER --> DASH
+    DASH --> SERVER
+    COPILOT --> SERVER
+    INSPECTOR --> SERVER
+
+    SERVER --> AGENT
+    SERVER --> CLIENT
+
+    AGENT <--> GEMINI
+    AGENT -.-> OPENAI
+    AGENT -.-> LOCAL
+
+    AGENT --> CLIENT
+    CLIENT <--> GATEWAY
+    GATEWAY --> TOOLS
+    TOOLS --> CALCULATOR
+    CALCULATOR --> DATA
 ```
 
-### AI Agent Flow (Dynamic MCP + Gemini)
-1. **Dynamic Discovery:** On `connect()`, `GraftMcpClient` initializes a Streamable HTTP session (`Mcp-Session-Id`) with `http://localhost:8080/mcp` (resolved from `mcp.json` / `.env`) and calls `tools/list`. Zero tool schemas are hardcoded in the agent or dashboard.
-2. **Gemini Function Calling (`@google/genai`):** `EnergyIntelligenceAgent` maps the discovered MCP tools into Gemini `functionDeclarations` and calls `ai.models.generateContent(...)`.
-3. **Live MCP Execution:** Whenever Gemini emits one or more `functionCall` parts, the agent preserves `candidateContent` (including `thoughtSignature`), executes each tool via `tools/call` on GraftCode Gateway, and sends all results back using `@google/genai` `createUserContent` / `createPartFromFunctionResponse` (`role: "user"`).
-4. **Local Planner Fallback:** If `AGENT_PROVIDER=auto` and no external LLM API key is configured, the agent falls back to its built-in natural-language planner while still executing live MCP `tools/call` requests.
+### Application Layers
+
+| Layer | Component | Responsibility |
+|---|---|---|
+| Presentation | ENERGY ARC Dashboard | Visualization and user interaction |
+| Application | Node.js HTTP Server | Static content delivery and API handling |
+| Intelligence | Energy Intelligence Agent | Reasoning and tool orchestration |
+| AI Provider | Google Gemini | Natural-language processing and function calling |
+| Integration | GraftMcpClient | MCP session management and communication |
+| Gateway | GraftCode Gateway | Automatic method introspection and MCP exposure |
+| Domain | EnergyPriceCalculator | Energy calculations and business logic |
+
+### Request Execution Workflow
+
+1. The user submits a natural-language query.
+2. The web server forwards the request to the AI agent.
+3. The MCP client establishes a connection with GraftCode Gateway.
+4. The agent retrieves available tools using `tools/list`.
+5. MCP tool schemas are translated into Gemini function declarations.
+6. Gemini determines which operations are required.
+7. The agent executes the selected tools through `tools/call`.
+8. Results are returned to Gemini for further reasoning.
+9. The final response is delivered to the user interface.
 
 ---
 
-## Project Structure
+## 7. Technology Stack
+
+| Category | Technology | Application |
+|---|---|---|
+| Programming Language | JavaScript | Business logic and application development |
+| Runtime | Node.js 24 | Backend execution |
+| AI Model | Google Gemini | Reasoning and function calling |
+| AI SDK | `@google/genai` | Gemini API integration |
+| MCP Infrastructure | GraftCode Gateway | Automatic MCP tool exposure |
+| Communication Protocol | Model Context Protocol | Tool discovery and execution |
+| Backend | Node.js HTTP | Application server and API bridge |
+| Frontend | HTML5, CSS3, JavaScript | Interactive dashboard |
+| Visualization | SVG | Analytical charts and visualizations |
+| Testing | Node.js Test Runner | Unit and integration testing |
+| Containerization | Docker | Gateway container configuration |
+
+---
+
+## 8. Functional Modules
+
+### 8.1 Energy Analytics
+
+Provides analytical capabilities for understanding energy consumption patterns.
+
+- Analysis of hourly electricity consumption.
+- Identification of peak consumption intervals.
+- Detection of unusual consumption patterns.
+- Load factor calculation.
+- Efficiency classification and recommendations.
+
+Anomalies are identified using a threshold greater than 1.5 times the average consumption.
+
+### 8.2 Energy Cost Intelligence
+
+Calculates estimated electricity expenses using regional tariff information.
+
+- Energy consumption-based cost calculation.
+- Regional tariff retrieval.
+- Time-of-use pricing.
+- Grid delivery fees and applicable taxes.
+- Estimated carbon emissions.
+
+Supported time-of-use categories include:
+
+`standard`, `peak`, `off_peak`, and `shoulder`.
+
+### 8.3 Market Intelligence
+
+Provides comparative analysis of electricity providers.
+
+- Comparison of estimated monthly electricity costs.
+- Identification of the lowest-cost provider.
+- Identification of providers with higher renewable-energy shares.
+- Estimation of potential switching savings.
+
+### 8.4 Savings Optimization
+
+Estimates financial and environmental benefits associated with electricity plan switching and peak-load shifting.
+
+Outputs include:
+
+- Monthly savings.
+- Annual savings.
+- Recommended provider.
+- Savings percentage.
+- Estimated annual CO₂ reduction.
+
+### 8.5 AI Copilot
+
+The AI Copilot enables users to interact with energy services through natural-language queries.
+
+It uses dynamically discovered MCP tools to perform calculations and generate responses grounded in backend execution results.
+
+### 8.6 MCP Execution Inspector
+
+Provides visibility into MCP tool activity, including:
+
+- Tool names and execution status.
+- Request arguments and returned results.
+- Execution timestamps.
+- Response latency.
+- Error information.
+
+---
+
+## 9. Energy Service Contract
+
+The central business module is `EnergyPriceCalculator`, implemented in `index.js`.
+
+It exposes seven public static methods.
+
+| Method | Parameters | Description |
+|---|---|---|
+| `getPrice()` | None | Retrieves the wholesale spot price benchmark. |
+| `listSupportedRegions()` | None | Returns the supported energy markets. |
+| `getRegionalTariff(region)` | `region` | Retrieves regional tariff information. |
+| `calculateEnergyCost(kwh, region, timeOfUse)` | `kwh`, `region`, `timeOfUse` | Calculates electricity costs and estimated emissions. |
+| `analyzeConsumption(hourlyKwhReadings, region)` | `hourlyKwhReadings`, `region` | Analyzes consumption patterns and detects anomalies. |
+| `compareProviders(monthlyKwh, region)` | `monthlyKwh`, `region` | Compares electricity providers based on estimated costs. |
+| `estimateSavings(monthlyKwh, currentRatePerKwh, region, shiftablePeakPercent)` | Four parameters | Estimates financial savings and environmental benefits. |
+
+### Supported Regions
+
+The current sample dataset covers:
+
+- US-EAST
+- US-WEST
+- EU-CENTRAL
+- UK
+- IN-WEST
+- GLOBAL
+
+**Data limitation:** Tariffs, provider plans, and related energy values are based on a documented 2026 baseline sample dataset. They are not live utility quotations or real-time market feeds.
+
+---
+
+## 10. AI Agent and MCP Integration
+
+### Dynamic MCP Discovery
+
+The MCP client initializes a Streamable HTTP session with GraftCode Gateway and retrieves available tool definitions through the standard `tools/list` operation.
+
+The agent does not require manually maintained function schemas for the seven energy methods.
+
+### Gemini Function Calling
+
+The discovered MCP schemas are converted into Gemini-compatible function declarations using the Google GenAI SDK.
+
+When Gemini requests a function call:
+
+1. The agent identifies the requested function.
+2. The corresponding MCP tool is validated.
+3. The tool is executed through GraftCode Gateway.
+4. The response is converted into a supported Gemini function-response format.
+5. The conversation continues until Gemini generates a final response.
+
+The implementation preserves relevant model candidate content and supports parallel execution of multiple function calls within the same response.
+
+### Agent Execution Modes
+
+| Provider | Description |
+|---|---|
+| Gemini | Primary AI reasoning and function-calling provider |
+| OpenAI | Optional alternative provider integration |
+| Local Planner | Rule-based natural-language intent recognition and MCP execution |
+
+---
+
+## 11. Project Structure
 
 ```text
 js-energy-service/
-├── index.js                         # Public GraftCode contract (7 EnergyPriceCalculator static methods)
+│
+├── index.js
+│
 ├── internal/
-│   └── energyData.js                # Unexported sample tariffs, providers, CO2 factors & validation
+│   └── energyData.js
+│
 ├── scripts/
-│   └── start-gateway.js             # Env-aware GraftCode Gateway launcher (validates GRAFT_PROJECT_KEY)
+│   └── start-gateway.js
+│
 ├── src/
 │   ├── config/
-│   │   └── env.js                   # .env loader, mcp.json resolver, secret redaction & key format check
+│   │   └── env.js
+│   │
 │   ├── agent/
-│   │   ├── mcpClient.js             # Streamable HTTP MCP client (initialize, tools/list, tools/call)
-│   │   ├── energyAgent.js           # AI Energy Intelligence Agent (Gemini / OpenAI / local NL planner)
-│   │   └── cli.js                   # One-shot & interactive CLI runner
+│   │   ├── mcpClient.js
+│   │   ├── energyAgent.js
+│   │   └── cli.js
+│   │
 │   └── web/
-│       └── server.js                # Static dashboard server + thin /api/agent/* bridge
+│       └── server.js
+│
 ├── public/
-│   ├── index.html                   # Responsive Energy Intelligence Dashboard
-│   ├── styles.css                   # Modern CSS Grid/Flexbox + :user-invalid accessible styling
-│   └── app.js                       # Interactive MCP cards, AI chat & live MCP Tool Trace UI
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+│
 ├── test/
-│   ├── energyCalculator.test.js     # 12 unit tests for all backend methods & validation errors
-│   └── mcpAgentIntegration.test.js  # 9 integration tests (Gateway, MCP, Gemini loop, Web server)
-├── mcp.json                         # Standard MCP configuration (http://localhost:8080/mcp)
-├── .env.example                     # Safe environment template (no secrets)
-├── .gitignore                       # Excludes .env, gg.exe, .graftcode/, node_modules/, logs
-├── .dockerignore                    # Excludes .env, gg.exe, .graftcode/, node_modules/, logs
-├── Dockerfile                       # Container build for Node.js + GraftCode Gateway
-└── package.json
+│   ├── energyCalculator.test.js
+│   └── mcpAgentIntegration.test.js
+│
+├── mcp.json
+├── .env.example
+├── .gitignore
+├── .dockerignore
+├── Dockerfile
+├── package.json
+├── package-lock.json
+└── README.md
 ```
 
+### Core Components
+
+| File | Description |
+|---|---|
+| `index.js` | Public energy calculation service |
+| `internal/energyData.js` | Regional tariff data, provider information, and validation |
+| `scripts/start-gateway.js` | GraftCode Gateway initialization |
+| `src/config/env.js` | Environment configuration and secret redaction |
+| `src/agent/mcpClient.js` | MCP communication and session handling |
+| `src/agent/energyAgent.js` | AI agent orchestration |
+| `src/agent/cli.js` | Command-line interface |
+| `src/web/server.js` | Web server and application API |
+| `public/index.html` | Dashboard structure |
+| `public/styles.css` | Interface styling |
+| `public/app.js` | Dashboard interactions and visualizations |
+| `test/` | Automated test suites |
+
 ---
 
-## Backend Service Contract (`EnergyPriceCalculator`)
+## 12. Installation and Configuration
 
-| Method | Parameters | Description |
-| :--- | :--- | :--- |
-| `getPrice()` | *(none)* | Baseline wholesale spot energy price index (`number`, cents/kWh). |
-| `listSupportedRegions()` | *(none)* | JSON array string of supported markets (`US-EAST`, `US-WEST`, `EU-CENTRAL`, `UK`, `IN-WEST`, `GLOBAL`). |
-| `getRegionalTariff(region)` | `region: string` | Documented sample tariff rates, fixed fees, tax, and CO2 intensity. |
-| `calculateEnergyCost(kwh, region, timeOfUse)` | `kwh: number`, `region: string`, `timeOfUse: string` | Cost breakdown across `standard`, `peak`, `off_peak`, and `shoulder` rates plus CO2 kg. |
-| `analyzeConsumption(hourlyKwhReadings, region)` | `hourlyKwhReadings: string \| number[]`, `region: string` | Load factor, peak/min interval, `> 1.5x` average anomaly detection, and efficiency rating. |
-| `compareProviders(monthlyKwh, region)` | `monthlyKwh: number`, `region: string` | Ranks regional plans by estimated monthly cost and highlights cheapest vs. greenest plans. |
-| `estimateSavings(monthlyKwh, currentRatePerKwh, region, shiftablePeakPercent)` | `monthlyKwh: number`, `currentRatePerKwh: number`, `region: string`, `shiftablePeakPercent: number` | Monthly/annual savings and CO2 reduction from plan switching and peak load shifting. |
+### Prerequisites
 
----
+- Node.js 24 or compatible runtime.
+- npm.
+- GraftCode Gateway executable.
+- Google Gemini API key.
+- Git.
 
-## Setup & Deployment Instructions
+### Clone the Repository
 
-### 1. Install Dependencies & Local Gateway (`gg`)
+```bash
+git clone https://github.com/utkarshStudio/Energy-Intelligence-Agent.git
+
+cd Energy-Intelligence-Agent
+```
+
+### Install Dependencies
+
 ```bash
 npm install
 ```
-Download `gg.exe` (Windows) or `gg` (macOS/Linux) into `js-energy-service/` from `grft-dev/graftcode-gateway` releases:
-- **Windows (PowerShell):**
-  ```powershell
-  $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/grft-dev/graftcode-gateway/releases/latest'
-  $asset = $rel.assets | Where-Object { $_.name -eq 'gg_windows_amd64.zip' } | Select-Object -First 1
-  curl.exe -sSL $asset.browser_download_url -o "$env:TEMP\gg.zip"
-  Expand-Archive -Path "$env:TEMP\gg.zip" -DestinationPath "$env:TEMP\gg_extract" -Force
-  Copy-Item (Get-ChildItem "$env:TEMP\gg_extract" -Recurse -Filter 'gg.exe' | Select-Object -First 1).FullName -Destination .\gg.exe -Force
-  ```
-- **macOS / Linux:**
-  ```bash
-  curl -fsSL grft.dev/get/gg | sh
-  ```
 
-### 2. Configure `.env`
-Copy `.env.example` to `.env` and populate your credentials:
+### Configure GraftCode Gateway
+
+Download the appropriate GraftCode Gateway executable for the operating system and place it in the project root.
+
+On Windows, the executable should be named:
+
+```text
+gg.exe
+```
+
+### Configure Environment Variables
+
+Create the local environment configuration:
+
 ```powershell
 Copy-Item .env.example .env
 ```
-- `GEMINI_API_KEY`: Google AI Studio key (`https://aistudio.google.com/apikey`).
-- `GEMINI_MODEL`: e.g., `gemini-3.5-flash-lite` or `gemini-2.5-flash`.
-- `AGENT_PROVIDER`: `gemini` (or `auto` to fall back to `local` when no key is set).
-- `GRAFT_PROJECT_KEY` *(optional)*: From `https://portal.graftcode.com`. Note that `gg v1.5.2` requires `username:token` format (`--projectKey username:token`). `scripts/start-gateway.js` validates this format before passing `--projectKey` and safely starts in standalone mode if omitted or malformed.
-- `WEB_PORT`: Dashboard port (default `3000`).
 
-### 3. Hosted / Docker Gateway Execution
-- **Local Managed Launch:**
-  ```bash
-  npm run graft:host
-  ```
-- **Docker Build & Run** (`.dockerignore` prevents `.env` or `gg.exe` from entering the image):
-  ```bash
-  docker build -t js-energy-service .
-  docker run --rm -p 8080:80 -p 8081:81 -e GC_PROJECT_KEY="<username:token>" js-energy-service
-  ```
+Configure the required credentials and settings in `.env`.
 
----
+Example configuration:
 
-## Demonstration Instructions
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+AGENT_PROVIDER=gemini
 
-1. **Terminal 1 — Start GraftCode Gateway:**
-   ```bash
-   npm run graft:host
-   ```
-   Verify `http://localhost:8080/npm` returns `200` and `http://localhost:8080/mcp` is active.
+GRAFT_WS_PORT=8080
+GRAFT_HTTP_PORT=8081
 
-2. **Terminal 2 — Start the Energy Intelligence Dashboard:**
-   ```bash
-   npm run web
-   ```
-   Open `http://localhost:3000` in your browser:
-   - Confirm the top status pills show **MCP Connected**, **Agent: gemini (...)**, **Spot Index**, and all 7 discovered tools from `tools/list`.
-   - Test the four interactive tabs (**Cost Calculator**, **Consumption Analysis**, **Provider Comparison**, **Savings Estimator**) and watch the **Live MCP Tool Execution Trace** log every `tools/call` request/response.
-   - Click a prompt chip or type a multi-part question in **AI Energy Intelligence Chat** (for example: *"First check the regional tariff for IN-WEST, then calculate peak cost for 300 kWh in IN-WEST, and also compare providers for 650 kWh in EU-CENTRAL."*). Notice Gemini invokes multiple MCP tools and displays the invoked tool badges directly in the reply.
+MCP_CONFIG_PATH=./mcp.json
+MCP_SERVER_NAME=graftcode-energy-service
+MCP_SERVER_URL=http://localhost:8080/mcp
 
-3. **Optional — CLI Demonstration:**
-   ```bash
-   node src/agent/cli.js "Analyze hourly readings 1.1, 1.3, 4.9, 1.2 in UK and estimate annual savings on 800 kWh/month in US-EAST if paying 0.25/kWh with 25% shiftable peak load."
-   ```
+WEB_PORT=3000
+```
+
+If required, configure `GRAFT_PROJECT_KEY` using the supported `username:token` format.
+
+Credentials must remain in the local environment file and must never be committed to version control.
 
 ---
 
-## Testing
+## 13. Application Execution
 
-Run the full test suite (requires GraftCode Gateway running on `http://localhost:8080` for integration tests):
+The local application requires separate Gateway and web server processes.
+
+**Terminal 1 — GraftCode Gateway**
+
+```bash
+npm run graft:host
+```
+
+**Terminal 2 — Web Application**
+
+```bash
+npm run web
+```
+
+Access the dashboard:
+
+```text
+http://localhost:3000
+```
+
+**Optional — Command-Line Agent**
+
+```bash
+npm run agent -- "Calculate energy cost for 250 kWh in US-EAST during peak hours"
+```
+
+The Gateway must remain active while the dashboard or CLI uses MCP tools.
+
+---
+
+## 14. API Documentation
+
+The Node.js web server provides the following application endpoints.
+
+| HTTP Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/agent/status` | Retrieves Gateway connectivity, agent status, and discovered tools. |
+| POST | `/api/agent/ask` | Processes a natural-language request through the AI agent. |
+| POST | `/api/agent/tool` | Executes a specified MCP tool. |
+
+### Example AI Request
+
+**Endpoint**
+
+```http
+POST /api/agent/ask
+Content-Type: application/json
+```
+
+**Request Body**
+
+```json
+{
+  "query": "Calculate energy cost for 250 kWh in US-EAST during peak hours"
+}
+```
+
+**Response Structure**
+
+```json
+{
+  "mode": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "query": "Calculate energy cost for 250 kWh in US-EAST during peak hours",
+  "answer": "Energy cost analysis...",
+  "toolCalls": []
+}
+```
+
+The response illustrates the API structure. Actual results depend on the executed MCP tools and model response.
+
+---
+
+## 15. Testing and Validation
+
+The application uses the built-in Node.js testing framework.
+
+### Test Execution
+
+Run the complete test suite:
+
 ```bash
 npm run test:all
 ```
-- `npm run test:unit`: Runs 12 backend unit tests for `EnergyPriceCalculator`.
-- `npm run test:integration`: Runs 9 integration tests covering Gateway `/npm` & `/libraries`, MCP `tools/list` & `tools/call`, Gemini `role: "user"` multi-call & `thoughtSignature` regression checks, `local` fallback, `validateProjectKeyFormat`, secret redaction, and dashboard HTTP endpoints.
+
+Run unit tests:
+
+```bash
+npm run test:unit
+```
+
+Run integration tests:
+
+```bash
+npm run test:integration
+```
+
+Integration tests require an active GraftCode Gateway.
+
+### Test Coverage
+
+| Test Suite | Coverage |
+|---|---|
+| `energyCalculator.test.js` | Energy calculations, regional tariffs, validation, consumption analysis, provider comparison, and savings estimation |
+| `mcpAgentIntegration.test.js` | Gateway connectivity, MCP discovery, tool execution, Gemini function calling, fallback behavior, and HTTP endpoints |
+
+### Verification Results
+
+The latest recorded verification reported:
+
+| Metric | Result |
+|---|---:|
+| Total Tests | 23 |
+| Passed | 23 |
+| Failed | 0 |
+| Skipped | 0 |
+
+Additional live verification covered Gateway connectivity, discovery of all seven MCP tools, individual tool execution, and Gemini-based agent requests.
+
+---
+
+## 16. Security Considerations
+
+The implementation incorporates several security measures:
+
+- Environment files are excluded through `.gitignore`.
+- Runtime logs redact configured secret values.
+- API responses avoid exposing raw project credentials.
+- Dynamic frontend content is escaped before HTML rendering.
+- Static file handling includes path-traversal protection.
+
+Additional measures are required before public production deployment:
+
+- Restrict Gateway CORS origins.
+- Implement authentication and API rate limiting.
+- Secure externally accessible MCP communication using HTTPS.
+- Store credentials using an appropriate secrets-management mechanism.
+
+---
+
+## 17. Current Limitations
+
+The following limitations apply to the current implementation:
+
+1. Energy tariffs and provider information use a static sample dataset rather than live utility feeds.
+2. Conversation history is not automatically persisted across separate AI Copilot requests.
+3. The optional OpenAI integration has not received equivalent automated testing.
+4. Hosted deployment of the complete Gateway and dashboard architecture has not yet been verified.
+5. Browser-level automated visual testing remains pending.
+
+---
+
+## 18. Future Scope
+
+Potential enhancements include:
+
+- Integration with real-time electricity pricing and carbon-intensity APIs.
+- Persistent multi-turn conversational memory.
+- Unified deployment of the Gateway and web application.
+- Authentication and rate limiting for public access.
+- Streaming AI responses and real-time tool execution updates.
+- Expanded browser automation and end-to-end testing.
+- Advanced forecasting and predictive energy optimization.
+
+---
+
+## 19. Conclusion
+
+Energy Intelligence Agent demonstrates an integrated approach to combining JavaScript business services, automatic MCP exposure, and AI-driven function orchestration.
+
+By using GraftCode Gateway to expose existing business methods as MCP tools, the system reduces the need for manually maintained integration layers. Google Gemini dynamically discovers and invokes these tools to perform energy calculations and generate analytical responses.
+
+The resulting architecture provides a foundation for extensible AI-enabled energy analysis, combining domain-specific computation, standardized tool communication, and an interactive decision-support interface.
+
+---
+
+## 20. Project Information
+
+| Attribute | Details |
+|---|---|
+| Project Name | Energy Intelligence Agent |
+| Track | AI Agents & MCP |
+| Problem Statement | PS11 |
+| Runtime | Node.js |
+| Programming Language | JavaScript |
+| AI Provider | Google Gemini |
+| MCP Infrastructure | GraftCode Gateway |
+| Repository | [Energy Intelligence Agent](https://github.com/utkarshStudio/Energy-Intelligence-Agent) |
+| License | Not yet specified |
+
+**Development Initiative:** Build with GraftCode
