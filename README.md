@@ -17,6 +17,8 @@ The platform provides energy cost estimation, regional tariff analysis, consumpt
 
 Its central architectural contribution is the integration of stateless JavaScript business logic, automatic MCP exposure, and dynamic AI function calling within a unified application.
 
+<img width="1920" height="1080" alt="Screenshot 2026-12-14 184138" src="https://github.com/user-attachments/assets/0c660c7d-4327-4054-adc3-e1192732654e" />
+
 ---
 
 ## 2. Problem Statement
@@ -166,9 +168,14 @@ flowchart TB
 | Testing | Node.js Test Runner | Unit and integration testing |
 | Containerization | Docker | Gateway container configuration |
 
+<img width="1920" height="1080" alt="Screenshot 2026-12-14 184111" src="https://github.com/user-attachments/assets/15f8407f-6e98-4d6e-98a3-3bf26e697643" />
+
 ---
 
 ## 8. Functional Modules
+
+<img width="1920" height="1080" alt="Screenshot 2026-12-14 183911" src="https://github.com/user-attachments/assets/be4a4cbb-1047-4552-979c-4fb537ca2515" />
+
 
 ### 8.1 Energy Analytics
 
@@ -184,6 +191,8 @@ Anomalies are identified using a threshold greater than 1.5 times the average co
 
 ### 8.2 Energy Cost Intelligence
 
+<img width="1920" height="1080" alt="Screenshot 2026-12-14 183745" src="https://github.com/user-attachments/assets/8a47b721-7537-4849-bc9e-cad639ff6726" />
+
 Calculates estimated electricity expenses using regional tariff information.
 
 - Energy consumption-based cost calculation.
@@ -197,6 +206,9 @@ Supported time-of-use categories include:
 `standard`, `peak`, `off_peak`, and `shoulder`.
 
 ### 8.3 Market Intelligence
+
+<img width="1920" height="1080" alt="Screenshot 2026-12-14 183831" src="https://github.com/user-attachments/assets/9bb22b88-ae44-4dc3-9af5-8c9ea9303ab1" />
+
 
 Provides comparative analysis of electricity providers.
 
@@ -223,6 +235,9 @@ The AI Copilot enables users to interact with energy services through natural-la
 
 It uses dynamically discovered MCP tools to perform calculations and generate responses grounded in backend execution results.
 
+<img width="1920" height="1080" alt="Screenshot 2026-12-14 183902" src="https://github.com/user-attachments/assets/4f771c76-b274-4429-bbe8-e047f8bb3490" />
+
+
 ### 8.6 MCP Execution Inspector
 
 Provides visibility into MCP tool activity, including:
@@ -232,6 +247,8 @@ Provides visibility into MCP tool activity, including:
 - Execution timestamps.
 - Response latency.
 - Error information.
+
+<img width="1920" height="1080" alt="Screenshot 2026-12-14 183856" src="https://github.com/user-attachments/assets/cf077130-3fde-44be-b56c-922cd35a3922" />
 
 ---
 
