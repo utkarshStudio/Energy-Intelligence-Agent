@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("color-scheme");
+        var theme = stored === "light" || stored === "dark" ? stored : "dark";
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.setAttribute("content", theme);
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+  <title>Energy Intelligence Agent | AI Energy System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="arc-shell">
+    <!-- Top Command Navigation -->
+    <header class="arc-topbar">
+      <div class="topbar-inner">
+        <div class="brand-cluster">
+          <a href="#overview" class="brand-lockup" data-nav-view="overview" aria-label="Energy Intelligence Agent Home">
+            <div class="brand-reticle-wrap" aria-hidden="true">
+              <svg class="brand-reticle" viewBox="0 0 36 36" width="32" height="32" fill="none">
+                <circle cx="18" cy="18" r="15" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2"/>
+                <circle cx="18" cy="18" r="10" stroke="var(--accent)" stroke-opacity="0.6" stroke-width="1.2" stroke-dasharray="3 3"/>
+                <path d="M19.5 8L12.5 19H18L16.5 28L23.5 17H18L19.5 8Z" fill="var(--accent)"/>
+              </svg>
+            </div>
+            <div class="brand-text">
+              <span class="brand-title">ENERGY <span class="accent-text">INTELLIGENCE</span></span>
+              <span class="brand-sub">GraftCode MCP Platform</span>
+            </div>
+          </a>
+
+          <button type="button" class="theme-icon-btn" id="theme-toggle-btn" role="switch" aria-checked="true" aria-label="Toggle Dark and Light Mode" title="Toggle Dark / Light Mode">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.9"/>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="visually-hidden" id="theme-toggle-label">DARK</span>
+          </button>
+        </div>
+
+        <nav class="top-nav" aria-label="Primary Navigation">
+          <button type="button" class="top-nav-link is-active" data-view="overview" aria-current="page">Overview</button>
+          <button type="button" class="top-nav-link" data-view="analytics">Energy Analytics</button>
+          <button type="button" class="top-nav-link" data-view="cost">Cost Intelligence</button>
+          <button type="button" class="top-nav-link" data-view="market">Market Intelligence</button>
+          <button type="button" class="top-nav-link top-nav-copilot" data-view="optimizer">AI Optimizer</button>
+          <button type="button" class="top-nav-link" data-view="mcp">MCP Status</button>
+        </nav>
+
+        <div class="topbar-telemetry">
+          <label class="market-picker" for="global-region-select">
+            <span class="mono micro-tag">MKT</span>
+            <select id="global-region-select" class="region-select compact-select" aria-label="Active Market Region"></select>
+          </label>
+
+          <div class="telemetry-chip mono" title="Wholesale spot benchmark index via getPrice()">
+            <span class="text-muted">SPOT</span>
+            <span class="accent-text" id="spot-value">--</span>
+          </div>
+
+          <div class="telemetry-chip mono" title="Live local system time">
+            <span class="status-led led-clock" aria-hidden="true"></span>
+            <span id="live-clock">--:--:--</span>
+          </div>
+
+          <button type="button" class="cmd-trigger mono" id="open-palette-btn" title="Quick Command (Ctrl+K)">
+            <span>CMD</span>
+            <kbd>^K</kbd>
+          </button>
+
+          <div class="status-badge mono" id="gateway-status" aria-live="polite">
+            <span class="status-led led-pending" aria-hidden="true"></span>
+            <span>Connecting</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Offline / Cached Notice Strip -->
+    <section class="offline-strip" id="offline-banner" hidden aria-live="polite">
+      <div class="offline-strip-inner">
+        <div class="offline-copy">
+          <strong class="mono" id="offline-title">MCP Gateway Offline (<span id="offline-url">http://localhost:8080/mcp</span>)</strong>
+          <p id="offline-detail">Start GraftCode Gateway via <code class="mono">npm run graft:host</code> inside <code class="mono">js-energy-service</code>. Automatic retry polling every 5s is active.</p>
+        </div>
+        <div class="offline-actions">
+          <button type="button" class="btn-outline" id="clear-cache-btn" hidden>Clear Cached View</button>
+          <button type="button" class="btn-lime" id="retry-connect-btn">Retry Connection</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="arc-main">
+      <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+      <section class="arc-view is-active" id="view-overview" aria-label="Overview">
+        <!-- Editorial Hero -->
+        <section class="hero-stage">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <div class="eyebrow-row">
+                <span class="eyebrow-rule" aria-hidden="true"></span>
+                <span>AI-Powered Energy Intelligence</span>
+              </div>
+              <h1 class="hero-headline">
+                VISUALIZE<br>
+                <span class="accent-highlight">ENERGY.</span><br>
+                OPTIMIZE<br>
+                <span class="accent-highlight">EVERY WATT.</span>
+              </h1>
+              <p class="hero-sub">
+                Real-time telemetry, regional tariff intelligence, utility benchmarking, and Gemini AI optimization connected natively to Node.js backend services via GraftCode MCP.
+              </p>
+              <div class="hero-cta-row">
+                <button type="button" class="btn-outline-pill" id="explore-system-btn">
+                  <span>Explore System</span>
+                  <span aria-hidden="true">↗</span>
+                </button>
+                <button type="button" class="btn-lime-pill" data-jump-view="optimizer">
+                  <span>Open AI Optimizer</span>
+                  <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+              <div class="hero-spec-bar">
+                <div><span class="text-muted">Runtime</span><strong class="mono">Node.js + GraftCode</strong></div>
+                <div><span class="text-muted">AI Engine</span><strong class="mono" id="hero-ai-model">Checking</strong></div>
+                <div><span class="text-muted">MCP Tools</span><strong class="mono" id="hero-tool-count">0 Discovered</strong></div>
+                <div><span class="text-muted">Portal Auth</span><strong class="mono" id="hero-auth-state">Checking</strong></div>
+              </div>
+            </div>
+
+            <!-- Vector Energy Core Centerpiece -->
+            <div class="hero-visual" aria-hidden="true">
+              <svg class="hero-waves-bg" viewBox="0 0 600 420" fill="none" preserveAspectRatio="none">
+                <path d="M0 320 C 120 260, 240 380, 360 310 C 480 240, 540 300, 600 260" stroke="var(--accent)" stroke-opacity="0.2" stroke-width="1.2"/>
+                <path d="M0 345 C 140 285, 260 400, 380 330 C 490 270, 550 325, 600 290" stroke="var(--emerald)" stroke-opacity="0.14" stroke-width="1.1"/>
+              </svg>
+              <div class="energy-core-glow"></div>
+              <svg class="energy-capsule-svg" viewBox="0 0 260 380" fill="none">
+                <defs>
+                  <linearGradient id="capsuleRim" x1="40" y1="20" x2="220" y2="360" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="var(--capsule-rim-top)" stop-opacity="0.48"/>
+                    <stop offset="50%" stop-color="var(--border)" stop-opacity="0.7"/>
+                    <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.55"/>
+                  </linearGradient>
+                  <linearGradient id="capsuleLiquid" x1="130" y1="185" x2="130" y2="345" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="var(--accent)"/>
+                    <stop offset="58%" stop-color="var(--emerald)"/>
+                    <stop offset="100%" stop-color="var(--capsule-base)"/>
+                  </linearGradient>
+                  <clipPath id="capsuleClip">
+                    <rect x="46" y="24" width="168" height="332" rx="84"/>
+                  </clipPath>
+                </defs>
+                <rect x="46" y="24" width="168" height="332" rx="84" fill="var(--capsule-shell)" stroke="url(#capsuleRim)" stroke-width="2"/>
+                <g clip-path="url(#capsuleClip)">
+                  <path class="core-wave" d="M30 205 Q 85 188 130 205 T 230 205 L 230 370 L 30 370 Z" fill="url(#capsuleLiquid)" opacity="0.92"/>
+                  <ellipse cx="130" cy="205" rx="84" ry="12" fill="var(--accent)" opacity="0.34"/>
+                  <rect x="64" y="42" width="18" height="280" rx="9" fill="#FFFFFF" opacity="0.06"/>
+                </g>
+                <path d="M144 102L96 196H132L118 282L168 184H132L144 102Z" fill="var(--capsule-bolt)"/>
+                <path d="M84 54C98 40 120 36 144 38" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+              <div class="core-readout">
+                <span class="text-muted">System Status</span>
+                <span class="accent-text mono" id="hero-core-efficiency">Standby</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Command Overview Strip -->
+        <section class="command-overview-section" id="command-overview-anchor">
+          <div class="section-header-bar">
+            <div>
+              <span class="micro-label">Real-Time Energy Intelligence</span>
+              <h2>Command Overview</h2>
+            </div>
+            <div class="section-meta-right">
+              <span class="text-muted">Active Market:</span>
+              <span class="accent-text mono" id="overview-active-region">US-EAST</span>
+            </div>
+          </div>
+
+          <!-- 4 KPI Strip -->
+          <div class="kpi-strip">
+            <article class="kpi-cell">
+              <span class="kpi-label">Peak Cost (250 kWh)</span>
+              <div class="kpi-val" id="ov-cost-val">--</div>
+              <span class="kpi-foot" id="ov-cost-sub">Awaiting calculateEnergyCost</span>
+            </article>
+            <article class="kpi-cell">
+              <span class="kpi-label">Load Efficiency</span>
+              <div class="kpi-val" id="ov-eff-val">--</div>
+              <span class="kpi-foot" id="ov-eff-sub">Awaiting analyzeConsumption</span>
+            </article>
+            <article class="kpi-cell">
+              <span class="kpi-label">Optimal Plan (650 kWh)</span>
+              <div class="kpi-val" id="ov-plan-val">--</div>
+              <span class="kpi-foot" id="ov-plan-sub">Awaiting compareProviders</span>
+            </article>
+            <article class="kpi-cell kpi-cell-accent">
+              <span class="kpi-label">Est. Annual Savings</span>
+              <div class="kpi-val accent-text" id="ov-save-val">--</div>
+              <span class="kpi-foot" id="ov-save-sub">Awaiting estimateSavings</span>
+            </article>
+          </div>
+
+          <!-- Compact AI Copilot Entry Dock -->
+          <article class="arc-panel copilot-dock-panel">
+            <div class="copilot-dock-head">
+              <div class="copilot-identity-block">
+                <div class="copilot-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+                    <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="copilot-title-row">
+                    <h3>AI Energy Copilot</h3>
+                    <span class="tool-tag mono" id="dock-model-pill">Gemini Ready</span>
+                  </div>
+                  <p class="panel-sub">Ask Gemini in natural language to calculate costs, compare regional utilities, or optimize peak savings via GraftCode MCP.</p>
+                </div>
+              </div>
+              <button type="button" class="btn-outline" data-jump-view="optimizer">Full Workspace ↗</button>
+            </div>
+
+            <form id="compact-copilot-form" class="compact-copilot-bar" novalidate>
+              <label for="compact-copilot-input" class="visually-hidden">Ask AI Energy Copilot</label>
+              <input id="compact-copilot-input" type="text" placeholder="e.g. Compare utilities for 750 kWh in EU-CENTRAL and estimate 25% peak shift savings..." autocomplete="off">
+              <button type="submit" class="btn-lime btn-send">
+                <span>Ask Copilot</span>
+                <span class="send-arrow" aria-hidden="true">↗</span>
+              </button>
+            </form>
+
+            <div class="prompt-strip" aria-label="Quick AI Copilot Prompts">
+              <button type="button" class="prompt-chip" data-query="Calculate the peak energy cost for 250 kWh in US-EAST and compare providers for 650 kWh in EU-CENTRAL.">Cost + Utility Comparison</button>
+              <button type="button" class="prompt-chip" data-query="Analyze hourly readings 1.1, 1.3, 4.9, 1.2 in UK and estimate annual savings on 800 kWh/month in US-EAST if paying 0.25/kWh with 25% shiftable peak load.">Anomaly + Annual Savings</button>
+              <button type="button" class="prompt-chip" data-query="What tariff regions are supported and what are the rates in IN-WEST?">Supported Regions + IN-WEST</button>
+            </div>
+          </article>
+
+          <!-- Main Overview Bento -->
+          <div class="overview-bento">
+            <article class="arc-panel">
+              <header class="panel-head">
+                <div>
+                  <h3>Regional Tariff Matrix</h3>
+                  <span class="panel-sub">Time-of-use tiers &amp; grid metadata</span>
+                </div>
+                <span class="tool-tag mono">getRegionalTariff</span>
+              </header>
+              <div id="overview-tariff-body" class="panel-body"></div>
+            </article>
+
+            <article class="arc-panel">
+              <header class="panel-head">
+                <div>
+                  <h3>Cost Composition</h3>
+                  <span class="panel-sub">Energy, grid delivery &amp; tax distribution</span>
+                </div>
+                <span class="tool-tag mono">calculateEnergyCost</span>
+              </header>
+              <div id="overview-cost-body" class="panel-body"></div>
+            </article>
+
+            <article class="arc-panel span-full">
+              <header class="panel-head">
+                <div>
+                  <h3>Energy Consumption Waveform</h3>
+                  <span class="panel-sub">Load curve, average baseline &amp; 1.5x anomaly detection</span>
+                </div>
+                <div class="head-actions">
+                  <span class="tool-tag mono">analyzeConsumption</span>
+                  <button type="button" class="btn-inline" data-jump-view="analytics">Open Analytics ↗</button>
+                </div>
+              </header>
+              <div id="overview-telemetry-body" class="panel-body"></div>
+            </article>
+
+            <article class="arc-panel">
+              <header class="panel-head">
+                <div>
+                  <h3>Provider Benchmark</h3>
+                  <span class="panel-sub">Lowest cost &amp; renewable share</span>
+                </div>
+                <div class="head-actions">
+                  <span class="tool-tag mono">compareProviders</span>
+                  <button type="button" class="btn-inline" data-jump-view="market">Full Matrix ↗</button>
+                </div>
+              </header>
+              <div id="overview-providers-body" class="panel-body"></div>
+            </article>
+
+            <article class="arc-panel">
+              <header class="panel-head">
+                <div>
+                  <h3>Optimization Impact</h3>
+                  <span class="panel-sub">Plan switch + 25% off-peak shifting</span>
+                </div>
+                <div class="head-actions">
+                  <span class="tool-tag mono">estimateSavings</span>
+                  <button type="button" class="btn-inline" data-jump-view="market">Simulate ↗</button>
+                </div>
+              </header>
+              <div id="overview-savings-body" class="panel-body"></div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== VIEW 2: ENERGY ANALYTICS ==================== -->
+      <section class="arc-view" id="view-analytics" hidden aria-label="Energy Analytics">
+        <div class="section-header-bar">
+          <div>
+            <span class="micro-label">Telemetry &amp; Demand Diagnostics</span>
+            <h2>Load Waveform &amp; Anomaly Detection</h2>
+          </div>
+          <span class="tool-tag mono">analyzeConsumption</span>
+        </div>
+
+        <article class="arc-panel">
+          <form id="consumption-form" class="arc-form" novalidate>
+            <div class="field field-wide">
+              <label for="consumption-readings">Hourly kWh Readings</label>
+              <span id="consumption-hint" class="hint">Comma-separated non-negative numbers (e.g. 1.2, 1.5, 4.8)</span>
+              <input id="consumption-readings" type="text" value="1.2, 1.1, 1.4, 4.9, 1.5, 1.3, 1.0, 2.8" required pattern="^\s*\d+(\.\d+)?(\s*,\s*\d+(\.\d+)?)*\s*$" aria-describedby="consumption-hint" data-error="consumption-error">
+              <div id="consumption-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter comma-separated numbers ≥ 0.</div>
+            </div>
+
+            <div class="field">
+              <label for="consumption-region">Market Region</label>
+              <select id="consumption-region" class="region-select" required></select>
+            </div>
+
+            <div class="field-actions">
+              <button type="button" class="btn-outline" id="preset-spike">Peak Spike</button>
+              <button type="button" class="btn-outline" id="preset-balanced">Balanced</button>
+              <button type="button" class="btn-outline" id="preset-evening">Evening Surge</button>
+              <button type="submit" class="btn-lime">Analyze Telemetry</button>
+            </div>
+          </form>
+          <div id="consumption-result" class="panel-body" aria-live="polite"></div>
+        </article>
+      </section>
+
+      <!-- ==================== VIEW 3: COST INTELLIGENCE ==================== -->
+      <section class="arc-view" id="view-cost" hidden aria-label="Cost Intelligence">
+        <div class="section-header-bar">
+          <div>
+            <span class="micro-label">Billing &amp; Tariff Engine</span>
+            <h2>Cost Intelligence</h2>
+          </div>
+          <span class="tool-tag mono">calculateEnergyCost + getRegionalTariff</span>
+        </div>
+
+        <div class="two-col-grid">
+          <article class="arc-panel">
+            <header class="panel-head">
+              <div>
+                <h3>Energy Cost Calculator</h3>
+                <span class="panel-sub">Itemized charge, grid fee, tax &amp; CO₂ footprint</span>
+              </div>
+              <span class="tool-tag mono">calculateEnergyCost</span>
+            </header>
+            <form id="cost-form" class="arc-form" novalidate>
+              <div class="field">
+                <label for="cost-kwh">Consumption (kWh)</label>
+                <span id="cost-kwh-hint" class="hint">Value ≥ 0</span>
+                <input id="cost-kwh" type="number" min="0" step="0.1" value="250" required aria-describedby="cost-kwh-hint" data-error="cost-kwh-error">
+                <div id="cost-kwh-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a valid kWh value ≥ 0.</div>
+              </div>
+
+              <div class="field">
+                <label for="cost-region">Market Region</label>
+                <select id="cost-region" class="region-select" required></select>
+              </div>
+
+              <div class="field">
+                <label for="cost-tou">Time-of-Use Window</label>
+                <select id="cost-tou" required>
+                  <option value="peak" selected>Peak (1.45×)</option>
+                  <option value="standard">Standard (1.00×)</option>
+                  <option value="shoulder">Shoulder (0.90×)</option>
+                  <option value="off_peak">Off-Peak (0.65×)</option>
+                </select>
+              </div>
+
+              <div class="field-actions">
+                <button type="submit" class="btn-lime">Calculate Cost</button>
+              </div>
+            </form>
+            <div id="cost-result" class="panel-body" aria-live="polite"></div>
+          </article>
+
+          <article class="arc-panel">
+            <header class="panel-head">
+              <div>
+                <h3>Regional Tariff Inspector</h3>
+                <span class="panel-sub">Live rate schedule for selected market</span>
+              </div>
+              <span class="tool-tag mono">getRegionalTariff</span>
+            </header>
+            <div id="tariff-detail-result" class="panel-body" aria-live="polite"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: MARKET INTELLIGENCE ==================== -->
+      <section class="arc-view" id="view-market" hidden aria-label="Market Intelligence">
+        <div class="section-header-bar">
+          <div>
+            <span class="micro-label">Utility Benchmark &amp; Optimization</span>
+            <h2>Market Intelligence &amp; Savings</h2>
+          </div>
+          <span class="tool-tag mono">compareProviders + estimateSavings</span>
+        </div>
+
+        <div class="stack-grid">
+          <article class="arc-panel">
+            <header class="panel-head">
+              <div>
+                <h3>Provider Comparison Matrix</h3>
+                <span class="panel-sub">Monthly cost, renewable % and CO₂ across regional utilities</span>
+              </div>
+              <span class="tool-tag mono">compareProviders</span>
+            </header>
+            <form id="providers-form" class="arc-form" novalidate>
+              <div class="field">
+                <label for="providers-kwh">Monthly Usage (kWh)</label>
+                <input id="providers-kwh" type="number" min="1" step="1" value="650" required data-error="providers-kwh-error">
+                <div id="providers-kwh-error" class="error-msg"><span role="img" aria-label="Error">!</span> Monthly kWh must be &gt; 0.</div>
+              </div>
+              <div class="field">
+                <label for="providers-region">Market Region</label>
+                <select id="providers-region" class="region-select" required></select>
+              </div>
+              <div class="field-actions">
+                <button type="submit" class="btn-lime">Compare Providers</button>
+              </div>
+            </form>
+            <div id="providers-result" class="panel-body" aria-live="polite"></div>
+          </article>
+
+          <article class="arc-panel">
+            <header class="panel-head">
+              <div>
+                <h3>Savings &amp; Load-Shift Simulator</h3>
+                <span class="panel-sub">Plan switching + off-peak demand shifting impact</span>
+              </div>
+              <span class="tool-tag mono">estimateSavings</span>
+            </header>
+            <form id="savings-form" class="arc-form" novalidate>
+              <div class="field">
+                <label for="savings-kwh">Monthly Usage (kWh)</label>
+                <input id="savings-kwh" type="number" min="1" step="1" value="800" required data-error="savings-kwh-error">
+                <div id="savings-kwh-error" class="error-msg"><span role="img" aria-label="Error">!</span> Monthly kWh must be &gt; 0.</div>
+              </div>
+              <div class="field">
+                <label for="savings-rate">Current Rate (/kWh)</label>
+                <input id="savings-rate" type="number" min="0.01" step="0.01" value="0.25" required data-error="savings-rate-error">
+                <div id="savings-rate-error" class="error-msg"><span role="img" aria-label="Error">!</span> Current rate must be &gt; 0.</div>
+              </div>
+              <div class="field">
+                <label for="savings-region">Market Region</label>
+                <select id="savings-region" class="region-select" required></select>
+              </div>
+              <div class="field">
+                <label for="savings-shift">Shiftable Peak Load (%)</label>
+                <div class="slider-pair">
+                  <input id="savings-shift-range" type="range" min="0" max="100" step="1" value="25" aria-label="Shiftable Peak Load Slider">
+                  <input id="savings-shift" type="number" min="0" max="100" step="1" value="25" required data-error="savings-shift-error">
+                </div>
+                <div id="savings-shift-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter 0 to 100.</div>
+              </div>
+              <div class="field-actions">
+                <button type="submit" class="btn-lime">Simulate Savings</button>
+              </div>
+            </form>
+            <div id="savings-result" class="panel-body" aria-live="polite"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: AI OPTIMIZER (FIXED VIEWPORT WORKSPACE) ==================== -->
+      <section class="arc-view" id="view-optimizer" hidden aria-label="AI Optimizer">
+        <div class="optimizer-page-head">
+          <div>
+            <h2>AI Energy Optimizer</h2>
+            <p class="optimizer-subtitle">Your intelligent energy assistant.</p>
+          </div>
+          <div class="head-actions">
+            <span class="tool-tag mono" id="chat-mode-badge">Gemini</span>
+            <span class="tool-tag mono" id="optimizer-tools-pill">0 MCP Tools</span>
+          </div>
+        </div>
+
+        <div class="optimizer-mobile-tabs" role="tablist" aria-label="AI Optimizer Panels">
+          <button type="button" class="opt-mobile-tab is-active" role="tab" aria-selected="true" data-opt-tab="chat">Copilot</button>
+          <button type="button" class="opt-mobile-tab" role="tab" aria-selected="false" data-opt-tab="inspector">MCP Inspector</button>
+        </div>
+
+        <div class="optimizer-layout" data-mobile-panel="chat">
+          <article class="arc-panel chat-panel">
+            <header class="copilot-workspace-head">
+              <div class="copilot-title-row">
+                <div class="copilot-emblem copilot-emblem-sm" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+                    <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor"/>
+                  </svg>
+                </div>
+                <h3>Energy Intelligence Copilot</h3>
+                <span class="mono model-status-chip" id="llm-status">Gemini</span>
+              </div>
+              <button type="button" class="btn-outline" id="clear-chat-btn">New Chat</button>
+            </header>
+
+            <div class="prompt-deck" aria-label="Suggested Prompts">
+              <button type="button" class="prompt-action-card" data-query="Calculate the peak energy cost for 250 kWh in US-EAST.">
+                <strong>Calculate Energy Cost</strong>
+              </button>
+              <button type="button" class="prompt-action-card" data-query="Analyze hourly readings 1.1, 1.3, 4.9, 1.2 in UK and detect anomalies.">
+                <strong>Analyze Consumption</strong>
+              </button>
+              <button type="button" class="prompt-action-card" data-query="Compare energy providers for 650 kWh per month in EU-CENTRAL.">
+                <strong>Compare Energy Providers</strong>
+              </button>
+            </div>
+
+            <div id="chat-messages" class="chat-feed" aria-live="polite">
+              <div class="chat-msg chat-msg-assistant">
+                <div class="chat-msg-meta mono">
+                  <span class="agent-badge-inline">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor"/></svg>
+                    Energy Copilot
+                  </span>
+                  <span>Ready</span>
+                </div>
+                <div class="chat-msg-body">
+                  <p>Ask any question about energy tariffs, peak consumption, utility comparisons, or annual savings. Gemini executes live GraftCode MCP tools and logs every call in the MCP Inspector.</p>
+                </div>
+              </div>
+            </div>
+
+            <form id="chat-form" class="chat-composer" novalidate>
+              <label for="chat-input" class="visually-hidden">Ask anything about your energy consumption</label>
+              <textarea id="chat-input" rows="2" placeholder="Ask anything about your energy consumption..." required autocomplete="off"></textarea>
+              <button type="submit" class="btn-lime btn-send" id="chat-submit" aria-label="Send message">
+                <span id="chat-submit-label">Send</span>
+                <span class="send-arrow" aria-hidden="true">↗</span>
+              </button>
+            </form>
+          </article>
+
+          <aside class="arc-panel trace-panel" aria-label="MCP Execution Inspector">
+            <header class="panel-head">
+              <div>
+                <h3>MCP Execution Timeline</h3>
+                <span class="panel-sub">Live GraftCode tool calls</span>
+              </div>
+              <div class="head-actions">
+                <span class="tool-tag mono" id="trace-count-badge">0 Calls</span>
+                <button type="button" class="btn-outline" id="clear-trace">Clear</button>
+              </div>
+            </header>
+            <div id="mcp-trace-log" class="trace-timeline" aria-live="polite">
+              <div class="empty-panel-state trace-empty-state">
+                <strong>No MCP Tool Calls Yet</strong>
+                <span>Send a message to Copilot to inspect tool calls, status, latency, and payloads.</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 6: MCP SYSTEM STATUS ==================== -->
+      <section class="arc-view" id="view-mcp" hidden aria-label="MCP System Status">
+        <div class="section-header-bar">
+          <div>
+            <span class="micro-label">GraftCode Gateway Inspector</span>
+            <h2>MCP System Status</h2>
+          </div>
+          <span class="tool-tag mono" id="mcp-endpoint-label">http://localhost:8080/mcp</span>
+        </div>
+
+        <div class="kpi-strip">
+          <article class="kpi-cell">
+            <span class="kpi-label">Gateway Status</span>
+            <div class="kpi-val" id="sys-conn-val">--</div>
+            <span class="kpi-foot" id="sys-conn-sub">Streamable HTTP /mcp · 5s polling</span>
+          </article>
+          <article class="kpi-cell">
+            <span class="kpi-label">Discovered Tools</span>
+            <div class="kpi-val accent-text" id="tools-count-badge">0</div>
+            <span class="kpi-foot">Dynamic tools/list</span>
+          </article>
+          <article class="kpi-cell">
+            <span class="kpi-label">AI Model</span>
+            <div class="kpi-val" id="sys-model-val">--</div>
+            <span class="kpi-foot" id="last-sync-label">Last sync: --</span>
+          </article>
+          <article class="kpi-cell">
+            <span class="kpi-label">Portal Auth</span>
+            <div class="kpi-val" id="project-key-status">--</div>
+            <span class="kpi-foot">GRAFT_PROJECT_KEY</span>
+          </article>
+        </div>
+
+        <article class="arc-panel">
+          <header class="panel-head">
+            <div>
+              <h3>Discovered GraftCode MCP Tools</h3>
+              <span class="panel-sub">Exposed directly from EnergyPriceCalculator static methods without custom wrappers</span>
+            </div>
+            <button type="button" class="btn-outline" id="refresh-mcp-btn">Refresh Tools</button>
+          </header>
+          <div id="discovered-tools-list" class="mcp-tools-grid"></div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Floating Compact Copilot Launcher on Non-Optimizer Pages -->
+    <button type="button" class="floating-copilot-fab" id="floating-copilot-launcher" data-jump-view="optimizer" aria-label="Open AI Energy Optimizer">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+        <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor"/>
+      </svg>
+      <span>Ask AI Copilot</span>
+    </button>
+  </div>
+
+  <!-- Quick Command Palette -->
+  <dialog id="command-palette" class="cmd-dialog" aria-labelledby="cmd-dialog-title">
+    <div class="cmd-dialog-inner">
+      <div class="cmd-search-row">
+        <span class="mono accent-text">&gt;</span>
+        <label for="cmd-search-input" id="cmd-dialog-title" class="visually-hidden">Command Palette</label>
+        <input id="cmd-search-input" type="text" placeholder="Jump to section, switch theme, change market region, or ask Gemini…" autocomplete="off">
+        <button type="button" class="btn-outline mono" id="close-palette-btn">ESC</button>
+      </div>
+      <div id="cmd-results" class="cmd-results"></div>
+    </div>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

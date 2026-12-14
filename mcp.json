@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "graftcode-energy-service": {
+      "url": "http://localhost:8080/mcp"
+    }
+  }
+}

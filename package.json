@@ -1,0 +1,27 @@
+{
+  "name": "js-energy-service",
+  "version": "1.0.0",
+  "description": "AI-powered Energy Intelligence Agent integrating Node.js backend services with MCP via GraftCode Gateway",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/energyCalculator.test.js",
+    "test:unit": "node --test test/energyCalculator.test.js",
+    "test:integration": "node --test test/mcpAgentIntegration.test.js",
+    "test:all": "node --test test/energyCalculator.test.js test/mcpAgentIntegration.test.js",
+    "graft:gen": "gg --runtime nodejs --modules . --graftOnly",
+    "graft:host": "node scripts/start-gateway.js",
+    "agent": "node src/agent/cli.js",
+    "web": "node src/web/server.js"
+  },
+  "keywords": [
+    "graftcode",
+    "mcp",
+    "ai-agent",
+    "energy",
+    "nodejs"
+  ],
+  "type": "commonjs",
+  "dependencies": {
+    "@google/genai": "^3.9.0"
+  }
+}

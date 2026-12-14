@@ -1,0 +1,14 @@
+# Secrets and environment files
+.env
+.env.local
+.env.*.local
+
+# Dependencies and logs
+node_modules/
+*.log
+graft.log
+
+# Local GraftCode Gateway binary and extracted runtime artifacts
+gg.exe
+gg
+.graftcode/
