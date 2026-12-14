@@ -1,9 +1,20 @@
 # Energy Intelligence Agent
 ### An MCP-Enabled AI Platform for Intelligent Energy Analysis and Optimization
 
+<p align="center">
+  <a href="https://energy-intelligence-backend-t4mn.onrender.com">
+    <img src="https://img.shields.io/badge/LIVE_DEMO-Explore_Application-7CFF00?style=for-the-badge&logo=vercel&logoColor=black" alt="Live Demo">
+  </a>
+  <a href="https://github.com/utkarshStudio/Energy-Intelligence-Agent">
+    <img src="https://img.shields.io/badge/GITHUB-Source_Code-181717?style=for-the-badge&logo=github" alt="GitHub Repository">
+  </a>
+</p>
+
+---
+
 **Track:** AI Agents & MCP  
 **Problem Statement:** PS11  
-**Technology:** JavaScript · Node.js · Google Gemini · GraftCode Gateway · Model Context Protocol
+**Technology Stack:** JavaScript · Node.js · Google Gemini · GraftCode Gateway · Model Context Protocol
 
 ---
 
